@@ -20,13 +20,21 @@ import {
  * @param {boolean} props.loading
  */
 function ConversationInsightsChart({ themes = [], loading = false }) {
-  if (loading || themes.length === 0) {
+  if (loading) {
     return (
       <div className="bg-kindred-surface border border-kindred-line rounded-lg shadow-sm p-5 min-h-[260px] flex flex-col items-center justify-center">
         <SkeletonLoader width="120" height="24" />
         <SkeletonLoader width="100%" height="20" className="mt-3" />
         <SkeletonLoader width="80%" height="20" className="mt-2" />
         <SkeletonLoader width="60%" height="20" className="mt-2" />
+      </div>
+    );
+  }
+
+  if (themes.length === 0) {
+    return (
+      <div className="bg-kindred-surface border border-kindred-line rounded-lg shadow-sm p-5 min-h-[260px] flex items-center justify-center text-center text-sm text-kindred-muted">
+        Conversation theme insights are not available yet.
       </div>
     );
   }

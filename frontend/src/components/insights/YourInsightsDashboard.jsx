@@ -14,54 +14,33 @@ import ActionableTakeaways from './ActionableTakeaways';
  * All derived metrics are memoized with useMemo; filter switching
  * uses useCallback.
  */
-function YourInsightsDashboard() {
-  const { data, loading, error, period, setPeriod, refresh } = usePremiumInsights();
+function YourInsightsDashboard({ userId }) {
+  const { data, loading, error, period, setPeriod, refresh } = usePremiumInsights(userId);
 
   // Memoized derived metrics -------------------------------------------------
   const kpis = useMemo(() => {
     if (loading) return [];
 
-    const avgDelta = Math.max(0, Math.round((data.averageMood - 3) * 10) / 10);
     return [
       {
-        value: data.averageMood.toFixed(1),
+        value: data.checkInsCompleted ? data.averageMood.toFixed(1) : '—',
         label: 'Average Mood Score',
-        subtitle: `Over the last ${period === 'all' ? '90 days' : period}`,
-        trend: {
-          delta: avgDelta,
-          direction: avgDelta >= 0 ? 'up' : 'down',
-          label: 'vs. baseline',
-        },
+        subtitle: `Over the ${period === 'all' ? 'full history' : `last ${period}`}`,
       },
       {
-        value: data.totalSessions,
+        value: '—',
         label: 'Chat Sessions',
-        subtitle: 'Conversations with your support space',
-        trend: {
-          delta: 2,
-          direction: 'up',
-          label: 'this week',
-        },
+        subtitle: 'Conversation tracking is not available yet',
       },
       {
         value: `${data.streakDays} days`,
-        label: 'Positive Streak',
+        label: 'Check-in Streak',
         subtitle: 'Consecutive days checked in',
-        trend: {
-          delta: 1,
-          direction: 'up',
-          label: 'active streak',
-        },
       },
       {
         value: data.checkInsCompleted,
         label: 'Mood Check-ins',
         subtitle: 'Reflections recorded this period',
-        trend: {
-          delta: 0,
-          direction: 'neutral',
-          label: 'logged',
-        },
       },
     ];
   }, [data, loading, period]);
@@ -161,6 +140,32 @@ function YourInsightsDashboard() {
             ))
           )}
         </div>
+
+        <section className="mb-8">
+          <h2 className="text-lg font-serif text-kindred-heading mb-4">Recent Check-ins</h2>
+          <div className="bg-kindred-surface border border-kindred-line rounded-lg shadow-sm p-5">
+            {data.moodTrend.length === 0 ? (
+              <p className="text-sm text-kindred-muted">
+                Daily check-ins you save will appear here.
+              </p>
+            ) : (
+              <ul className="max-h-64 overflow-y-auto divide-y divide-kindred-line">
+                {[...data.moodTrend].reverse().map((checkIn) => (
+                  <li
+                    key={checkIn.date}
+                    className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                  >
+                    <span className="text-sm text-kindred-text">{checkIn.label}</span>
+                    <span className="text-sm font-semibold text-kindred-heading">
+                      {checkIn.moodLabel}
+                    </span>
+                    <span className="text-xs text-kindred-muted">{checkIn.score}/5</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
 
         {/* Charts Row */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-8">

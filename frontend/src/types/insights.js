@@ -2,15 +2,14 @@
  * Data Transfer Objects (DTOs) and type definitions for the
  * Your Insights premium dashboard.
  *
- * These mirror the expected FastAPI backend response shapes.
- * When wiring to a real API, replace the mock data in
- * `usePremiumInsights` with actual fetch calls.
+ * Mood insights are derived from locally saved daily check-ins.
  */
 
 /**
  * @typedef {Object} MoodTrendPoint
  * @property {string} date - ISO date string
  * @property {number} score - Mood score 1-5
+ * @property {string} moodLabel - Human-readable mood description
  * @property {string} label - Human-readable label
  */
 

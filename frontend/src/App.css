@@ -2099,7 +2099,7 @@ select:focus-visible {
   transition: transform var(--transition), border-color var(--transition), background var(--transition), box-shadow var(--transition);
 }
 
-.mood-page-option:hover {
+.mood-page-option:hover:not(:disabled) {
   transform: translateY(-1px);
   border-color: var(--leaf);
 }
@@ -2110,8 +2110,12 @@ select:focus-visible {
   box-shadow: 0 0 0 3px rgba(47, 160, 79, 0.18);
 }
 
-.mood-page-option:active {
+.mood-page-option:active:not(:disabled) {
   transform: translateY(0);
+}
+
+.mood-page-option:disabled {
+  cursor: default;
 }
 
 .mood-page-face {
@@ -2175,9 +2179,24 @@ select:focus-visible {
   padding: 0 17px;
 }
 
+.mood-page-save.is-saved,
+.mood-page-save.is-saved:hover {
+  border: 1px solid var(--line-strong);
+  background: var(--soft);
+  color: var(--accent-text);
+  cursor: default;
+}
+
 .mood-page-success {
   margin-top: 11px;
   color: var(--accent-text);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.mood-page-error {
+  margin-top: 10px;
+  color: #b42318;
   font-size: 12.5px;
   text-align: center;
 }
