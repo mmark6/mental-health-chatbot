@@ -1,4 +1,5 @@
 import Icon from './Icon.jsx';
+import { useState } from 'react';
 import Brand from './brand.jsx';
 
 const TODAY_LABEL = new Intl.DateTimeFormat('en', {
@@ -157,7 +158,7 @@ export function AnalyticsCard({ onUpgrade }) {
   );
 }
 
-export function UpgradeModal({ onClose, theme }) {
+export function UpgradeModal({ onClose, onExplore, theme }) {
   return (
     <div
       className="modal-backdrop"
@@ -193,7 +194,7 @@ export function UpgradeModal({ onClose, theme }) {
         <button
           type="button"
           className="primary-button modal-primary"
-          onClick={() => window.alert('Plans can be connected to your billing provider.')}
+          onClick={onExplore}
         >
           Explore Kindred Plus <Icon name="arrow" size={17} />
         </button>
@@ -210,16 +211,88 @@ export function UpgradeModal({ onClose, theme }) {
   );
 }
 
-export function Sidebar({ activeView, setActiveView, onNewChat }) {
+function formatConversationDate(timestamp) {
+  if (!timestamp?.toDate) return 'Just now';
+
+  const date = timestamp.toDate();
+  const today = new Date();
+
+  const isToday =
+    date.getDate() === today.getDate() &&
+    date.getMonth() === today.getMonth() &&
+    date.getFullYear() === today.getFullYear();
+
+  if (isToday) {
+    return date.toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+
+  const isYesterday =
+    date.getDate() === yesterday.getDate() &&
+    date.getMonth() === yesterday.getMonth() &&
+    date.getFullYear() === yesterday.getFullYear();
+
+  if (isYesterday) return 'Yesterday';
+
+  return date.toLocaleDateString([], {
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export function Sidebar({
+  activeView,
+  setActiveView,
+  onNewChat,
+  conversations = [],
+  activeConversationId,
+  onSelectConversation,
+  onRenameConversation,
+  onDeleteConversation,
+}) {
+  const [openMenuId, setOpenMenuId] = useState(null);
+
+  function toggleMenu(conversationId) {
+    setOpenMenuId((current) =>
+      current === conversationId ? null : conversationId
+    );
+  }
+
+  function handleRename(conversation) {
+    setOpenMenuId(null);
+    onRenameConversation(conversation);
+  }
+
+  function handleDelete(conversation) {
+    setOpenMenuId(null);
+    onDeleteConversation(conversation);
+  }
+
   return (
     <aside className="sidebar">
       <div className="sidebar-top">
         <Brand compact />
-        <button type="button" className="mobile-menu" aria-label="Open menu"><Icon name="menu" /></button>
+        <button
+          type="button"
+          className="mobile-menu"
+          aria-label="Open menu"
+        >
+          <Icon name="menu" />
+        </button>
       </div>
 
-      <button type="button" className="new-chat-button" onClick={onNewChat}>
-        <Icon name="plus" size={17} /> New conversation
+      <button
+        type="button"
+        className="new-chat-button"
+        onClick={onNewChat}
+      >
+        <Icon name="plus" size={17} />
+        New conversation
       </button>
 
       <nav className="side-nav" aria-label="Main navigation">
@@ -228,51 +301,133 @@ export function Sidebar({ activeView, setActiveView, onNewChat }) {
           className={`nav-item ${activeView === 'chat' ? 'active' : ''}`}
           onClick={() => setActiveView('chat')}
         >
-          <Icon name="chat" size={18} /> Your conversations
+          <Icon name="chat" size={18} />
+          Your conversations
         </button>
+
         <button
           type="button"
           className={`nav-item ${activeView === 'mood' ? 'active' : ''}`}
           onClick={() => setActiveView('mood')}
         >
-          <Icon name="heart" size={18} /> Mood check-ins
+          <Icon name="heart" size={18} />
+          Mood check-ins
         </button>
+
         <button
           type="button"
           className={`nav-item locked-nav ${activeView === 'insights' ? 'active' : ''}`}
           onClick={() => setActiveView('insights')}
         >
-          <Icon name="chart" size={18} /> Your insights <Icon name="lock" size={13} className="nav-lock" />
+          <Icon name="chart" size={18} />
+          Your insights
+          <Icon name="lock" size={13} className="nav-lock" />
         </button>
 
         <div className="history-heading">
-          <span className="nav-label">RECENTLY</span>
-          <button type="button" aria-label="Add conversation" onClick={onNewChat}>
+          <span className="nav-label">YOUR HISTORY</span>
+
+          <button
+            type="button"
+            aria-label="Add conversation"
+            onClick={onNewChat}
+          >
             <Icon name="plus" size={15} />
           </button>
         </div>
 
         <div className="chat-links">
-          {recentChats.map((chat) => (
-            <button
-              type="button"
-              key={chat.title}
-              className="history-link"
-              onClick={() => setActiveView('chat')}
-            >
-              <Icon name="chat" size={15} />
-              <span><strong>{chat.title}</strong><small>{chat.date}</small></span>
-            </button>
-          ))}
+          {conversations.length === 0 ? (
+            <p className="history-empty">
+              Your conversations will appear here.
+            </p>
+          ) : (
+            conversations.map((conversation) => (
+              <div
+                className={`history-entry ${
+                  activeConversationId === conversation.id ? 'selected' : ''
+                }`}
+                key={conversation.id}
+              >
+                <button
+                  type="button"
+                  className="history-link"
+                  onClick={() => {
+                    setOpenMenuId(null);
+                    onSelectConversation(conversation.id);
+                  }}
+                  title={conversation.title || 'New conversation'}
+                >
+                  <Icon name="chat" size={15} />
+
+                  <span>
+                    <strong>
+                      {conversation.title || 'New conversation'}
+                    </strong>
+
+                    <small>
+                      {formatConversationDate(
+                        conversation.updatedAt || conversation.createdAt
+                      )}
+                    </small>
+                  </span>
+                </button>
+
+                <div className="history-menu-container">
+                  <button
+                    type="button"
+                    className="history-menu-trigger"
+                    aria-label="Conversation options"
+                    aria-expanded={openMenuId === conversation.id}
+                    title="More options"
+                    onClick={() => toggleMenu(conversation.id)}
+                  >
+                    ⋮
+                  </button>
+
+                  {openMenuId === conversation.id && (
+                    <div className="history-dropdown">
+                      <button
+                        type="button"
+                        onClick={() => handleRename(conversation)}
+                      >
+                        <Icon name="edit" size={15} />
+                        Rename
+                      </button>
+
+                      <button
+                        type="button"
+                        className="delete-option"
+                        onClick={() => handleDelete(conversation)}
+                      >
+                        <Icon name="trash" size={15} />
+                        Delete
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </nav>
 
       <div className="sidebar-bottom">
         <div className="help-note">
-          <span className="help-heart"><Icon name="leaf" size={20} /></span>
-          <p>You’re doing<br />a brave thing.<br />That matters.</p>
+          <span className="help-heart">
+            <Icon name="leaf" size={20} />
+          </span>
+
+          <p>
+            You’re doing<br />
+            a brave thing.<br />
+            That matters.
+          </p>
         </div>
       </div>
     </aside>
   );
 }
+
+    
+

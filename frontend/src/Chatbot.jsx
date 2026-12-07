@@ -1,16 +1,17 @@
-import { useState } from 'react';
+
+import { useEffect, useState } from 'react';
 import './App.css';
 
-const CHAT_API_URL =
-  import.meta.env.VITE_CHAT_API_URL || 'http://localhost:8000/api/chat';
+import { auth } from './firebase.js';
 
-const initialMessages = [
-  {
-    sender: 'bot',
-    text: 'Hi Alex, I’m glad you’re here. This is a space to pause, reflect, and talk things through at your own pace. What’s on your mind today?',
-    time: 'Just now',
-  },
-];
+import {
+  subscribeToMessages,
+  saveMessage,
+  updateConversationTitle,
+} from './services/conversationService.js';
+
+const CHAT_API_URL =
+  import.meta.env.VITE_CHAT_API_URL || 'http://127.0.0.1:8000/api/chat';
 
 function ChatIcon({ name, size = 16 }) {
   const paths = {
@@ -39,52 +40,194 @@ function ChatIcon({ name, size = 16 }) {
   );
 }
 
-export default function Chatbot({ sessionId }) {
+function formatMessageTime(timestamp) {
+  if (!timestamp?.toDate) return 'Just now';
+
+  return timestamp.toDate().toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export default function Chatbot({
+  sessionId,
+  firstName = 'there',
+}) {
   const [message, setMessage] = useState('');
-  const [chatHistory, setChatHistory] = useState(initialMessages);
+  const [chatHistory, setChatHistory] = useState([]);
   const [chatError, setChatError] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const [messagesLoaded, setMessagesLoaded] = useState(false);
+
+  const userId = auth.currentUser?.uid;
+
+  // Load messages whenever the selected conversation changes.
+  useEffect(() => {
+    if (!userId || !sessionId) return undefined;
+
+    setMessagesLoaded(false);
+    setChatError('');
+
+    const unsubscribe = subscribeToMessages(
+      userId,
+      sessionId,
+      (messages) => {
+        const savedMessages = messages.map((msg) => ({
+          id: msg.id,
+          sender: msg.sender,
+          text: msg.text,
+          resources: msg.resources || [],
+          time: formatMessageTime(msg.createdAt),
+        }));
+
+        // Show Alex's welcome message if this is a new conversation.
+        if (savedMessages.length === 0) {
+          setChatHistory([
+            {
+              sender: 'bot',
+              text: `Hello ${firstName}, I'm Alex. I'm glad you're here. This is a space to pause, reflect, and talk things through at your own pace. What's on your mind today?`,
+              time: 'Just now',
+            },
+          ]);
+        } else {
+          setChatHistory(savedMessages);
+        }
+
+        setMessagesLoaded(true);
+      },
+      (error) => {
+        console.error('Message loading error:', error);
+        setChatError('We could not load this conversation. Please try again.');
+        setMessagesLoaded(true);
+      }
+    );
+
+    return unsubscribe;
+  }, [userId, sessionId, firstName]);
 
   async function handleSendMessage(event) {
     event.preventDefault();
-    const text = message.trim();
-    if (!text || isSending) return;
 
+    const text = message.trim();
+
+    if (!text || isSending || !messagesLoaded) return;
+
+    if (!userId || !sessionId) {
+      setChatError('Please sign in again before sending a message.');
+      return;
+    }
+
+    // Keep the previous messages for Alex's conversation context.
+    const previousHistory = chatHistory.filter(
+      (msg) => msg.id || msg.sender === 'bot' || msg.sender === 'user'
+    );
+
+    const isFirstUserMessage = !previousHistory.some(
+      (msg) => msg.sender === 'user'
+    );
+
+    // Display the user's message immediately.
     setChatHistory((previous) => [
       ...previous,
-      { sender: 'user', text, time: 'Just now' },
+      {
+        sender: 'user',
+        text,
+        time: 'Just now',
+      },
     ]);
+
     setMessage('');
     setChatError('');
     setIsSending(true);
 
     try {
-      const history = chatHistory
+      // Save the user's message permanently.
+      try {
+        await saveMessage(userId, sessionId, {
+          sender: 'user',
+          text,
+        });
+
+        // Name the conversation using its first message.
+        if (isFirstUserMessage) {
+          try {
+            await updateConversationTitle(
+              userId,
+              sessionId,
+              text
+            );
+          } catch (titleError) {
+            console.error('Could not update conversation title:', titleError);
+          }
+        }
+      } catch (saveError) {
+        console.error('Could not save user message:', saveError);
+        setChatError(
+          'Your message could not be saved. Please check your connection.'
+        );
+      }
+
+      // Prepare previous messages as context for the AI.
+      const history = previousHistory
         .slice(-39)
         .map(({ sender, text: content }) => ({
           role: sender === 'bot' ? 'assistant' : 'user',
           content,
         }));
+
+      // Send the message to the existing FastAPI backend.
       const response = await fetch(CHAT_API_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: sessionId, message: text, history }),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          session_id: sessionId,
+          message: text,
+          history,
+        }),
       });
-      if (!response.ok) throw new Error(`The chat service returned ${response.status}.`);
+
+      if (!response.ok) {
+        throw new Error(`Chat service returned ${response.status}.`);
+      }
+
       const data = await response.json();
-      if (!data.reply) throw new Error('The chat service did not return a reply.');
-      setChatHistory((previous) => [
-        ...previous,
-        {
+
+      if (!data.reply) {
+        throw new Error('The chat service did not return a reply.');
+      }
+
+      // Save Alex's response permanently.
+      try {
+        await saveMessage(userId, sessionId, {
           sender: 'bot',
           text: data.reply,
-          resources: data.resources,
-          time: 'Just now',
-        },
-      ]);
+          resources: data.resources || [],
+        });
+      } catch (saveError) {
+        console.error('Could not save Alex response:', saveError);
+
+        setChatHistory((previous) => [
+          ...previous,
+          {
+            sender: 'bot',
+            text: data.reply,
+            resources: data.resources || [],
+            time: 'Just now',
+          },
+        ]);
+
+        setChatError(
+          'Alex replied, but the response could not be saved.'
+        );
+      }
     } catch (error) {
       console.error('Chat API Error:', error);
-      setChatError('We couldn’t reach your support space just now. Your message is still here—please try again.');
+
+      setChatError(
+        'We couldn’t reach Alex just now. Your message is still here. Please try again.'
+      );
     } finally {
       setIsSending(false);
     }
@@ -93,56 +236,139 @@ export default function Chatbot({ sessionId }) {
   return (
     <section className="chat-card">
       <div className="chat-messages" aria-live="polite">
-        <div className="day-divider"><span /> TODAY <span /></div>
-        {chatHistory.map((msg, index) => (
-          <div className={`message-row ${msg.sender === 'user' ? 'from-user' : 'from-bot'}`} key={`${index}-${msg.sender}`}>
-            {msg.sender === 'bot' && <span className="message-avatar"><ChatIcon name="leaf" size={14} /></span>}
+        <div className="day-divider">
+          <span />
+          TODAY
+          <span />
+        </div>
+
+        {!messagesLoaded && (
+          <p className="chat-loading">Loading conversation...</p>
+        )}
+
+        {messagesLoaded && chatHistory.map((msg, index) => (
+          <div
+            className={`message-row ${
+              msg.sender === 'user' ? 'from-user' : 'from-bot'
+            }`}
+            key={msg.id || `${sessionId}-${index}`}
+          >
+            {msg.sender === 'bot' && (
+              <span className="message-avatar">
+                <ChatIcon name="leaf" size={14} />
+              </span>
+            )}
+
             <div className="message-content">
               <div className="message-bubble">{msg.text}</div>
+
               {msg.resources?.length > 0 && (
                 <div className="resources-box">
                   <strong>Helpful resources</strong>
-                  <ul>{msg.resources.map((resource, i) => <li key={`${resource}-${i}`}>{resource}</li>)}</ul>
+                  <ul>
+                    {msg.resources.map((resource, i) => (
+                      <li key={`${resource}-${i}`}>{resource}</li>
+                    ))}
+                  </ul>
                 </div>
               )}
-              <span className="message-time">{msg.time || 'Just now'}</span>
+
+              <span className="message-time">
+                {msg.time || 'Just now'}
+              </span>
             </div>
           </div>
         ))}
+
         {isSending && (
           <div className="message-row from-bot">
-            <span className="message-avatar"><ChatIcon name="leaf" size={14} /></span>
+            <span className="message-avatar">
+              <ChatIcon name="leaf" size={14} />
+            </span>
+
             <div className="message-bubble typing-indicator">
-              Finding the right words<span>.</span><span>.</span><span>.</span>
+              Alex is thinking
+              <span>.</span>
+              <span>.</span>
+              <span>.</span>
             </div>
           </div>
         )}
-        {chatError && <p className="chat-error" role="alert">{chatError}</p>}
+
+        {chatError && (
+          <p className="chat-error" role="alert">
+            {chatError}
+          </p>
+        )}
       </div>
-      <div className="quick-prompts" aria-label="Suggested conversation starters">
-        <button type="button" onClick={() => setMessage('I feel anxious and would like help understanding it.')}><ChatIcon name="chart" size={15} /> <span>I feel anxious</span></button>
-        <button type="button" onClick={() => setMessage('I just need to vent about what is on my mind.')}><ChatIcon name="chat" size={15} /> <span>I just need to vent</span></button>
-        <button type="button" onClick={() => setMessage('I am having trouble sleeping and would like some support.')}><ChatIcon name="moon" size={15} /> <span>Help me sleep</span></button>
+
+      <div
+        className="quick-prompts"
+        aria-label="Suggested conversation starters"
+      >
+        <button
+          type="button"
+          onClick={() =>
+            setMessage('I feel anxious and would like help understanding it.')
+          }
+        >
+          <ChatIcon name="chart" size={15} />
+          <span>I feel anxious</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            setMessage('I just need to vent about what is on my mind.')
+          }
+        >
+          <ChatIcon name="chat" size={15} />
+          <span>I just need to vent</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            setMessage(
+              'I am having trouble sleeping and would like some support.'
+            )
+          }
+        >
+          <ChatIcon name="moon" size={15} />
+          <span>Help me sleep</span>
+        </button>
       </div>
+
       <form className="chat-composer" onSubmit={handleSendMessage}>
         <input
           aria-label="Write a message"
           value={message}
           onChange={(event) => setMessage(event.target.value)}
           placeholder="Share whatever’s on your mind..."
+          disabled={isSending || !messagesLoaded}
         />
-        <button type="submit" aria-label="Send message" disabled={isSending || !message.trim()}>
+
+        <button
+          type="submit"
+          aria-label="Send message"
+          disabled={isSending || !message.trim() || !messagesLoaded}
+        >
           <ChatIcon name="send" size={17} />
         </button>
       </form>
+
       <div className="chat-footer">
-        <span className="composer-hint">This is a supportive space, not a substitute for professional care.</span>
+        <span className="composer-hint">
+          This is a supportive space, not a substitute for professional care.
+        </span>
+
         <div
           className="emergency-note"
           aria-label="If you’re in immediate danger, contact your local emergency services."
           title="If you’re in immediate danger, contact your local emergency services."
         >
-          <ChatIcon name="shield" size={14} /> Need urgent help?
+          <ChatIcon name="shield" size={14} />
+          Need urgent help?
         </div>
       </div>
     </section>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { onAuthStateChanged } from 'firebase/auth';
-
+import KindredPlusPage from './KindredPlusPage.jsx';
 import { auth } from './firebase';
 
 import Login from './login.jsx';
@@ -77,7 +77,20 @@ function App() {
               : <Navigate to="/login" replace />
           }
         />
-
+  <Route
+  path="/kindred-plus"
+  element={
+    isSignedIn
+      ? (
+        <KindredPlusPage
+          firebaseUser={activeUser}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+        />
+      )
+      : <Navigate to="/login" replace />
+  }
+/>
         <Route
           path="*"
           element={<Navigate to={isSignedIn ? '/dashboard' : '/login'} replace />}

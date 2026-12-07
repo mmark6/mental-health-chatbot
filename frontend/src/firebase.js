@@ -1,5 +1,6 @@
 
 import { initializeApp } from 'firebase/app';
+import { getFirestore } from 'firebase/firestore';
 
 import {
   getAuth,
@@ -22,6 +23,7 @@ const app = initializeApp(firebaseConfig);
 
 // Initialize Firebase Authentication
 export const auth = getAuth(app);
+export const db = getFirestore(app);
 
 // Google authentication
 export const googleProvider = new GoogleAuthProvider();
