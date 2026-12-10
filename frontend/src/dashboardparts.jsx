@@ -2,19 +2,19 @@ import Icon from './Icon.jsx';
 import { useState } from 'react';
 import Brand from './brand.jsx';
 
-const TODAY_LABEL = new Intl.DateTimeFormat('en', {
-  weekday: 'long',
-  month: 'long',
-  day: 'numeric',
-}).format(new Date()).toUpperCase();
+function formatConversationDate(value) {
+  if (!value) return '';
 
-const recentChats = [
-  { title: 'Finding a little more balance', date: 'Yesterday' },
-  { title: 'When everything feels loud', date: 'Mon' },
-  { title: 'Getting ready for a big change', date: 'Mon' },
-];
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
 
-export function MoodCheckInPage({ mood, setMood, saved, onSubmit }) {
+  return new Intl.DateTimeFormat('en', {
+    month: 'short',
+    day: 'numeric',
+  }).format(date);
+}
+
+export function MoodCheckInPage({ mood, setMood, saved, todayLabel, saveError, onSubmit }) {
   const moods = [
     { score: 1, face: '😔', label: 'Very low', description: 'I am having a difficult day.' },
     { score: 2, face: '😕', label: 'A little low', description: 'Things feel a little difficult.' },
@@ -41,7 +41,7 @@ export function MoodCheckInPage({ mood, setMood, saved, onSubmit }) {
 
         <div className="mood-date-label">
           <Icon name="sun" size={16} />
-          {TODAY_LABEL}
+          {todayLabel}
         </div>
 
         <h3 className="mood-question">Choose the mood that feels closest to you.</h3>
@@ -54,6 +54,7 @@ export function MoodCheckInPage({ mood, setMood, saved, onSubmit }) {
               className={`mood-page-option ${mood === item.score ? 'selected' : ''}`}
               onClick={() => setMood(item.score)}
               aria-pressed={mood === item.score}
+              disabled={saved}
             >
               <span className="mood-page-face">{item.face}</span>
               <strong>{item.label}</strong>
@@ -72,10 +73,20 @@ export function MoodCheckInPage({ mood, setMood, saved, onSubmit }) {
         )}
 
         <div className="mood-save-area">
-          <button type="button" className="primary-button mood-page-save" onClick={onSubmit}>
+          <button
+            type="button"
+            className={`primary-button mood-page-save ${saved ? 'is-saved' : ''}`}
+            onClick={onSubmit}
+            disabled={saved}
+          >
             {saved ? 'Check-in saved ✓' : 'Save today’s check-in'}
             <Icon name="arrow" size={17} />
           </button>
+          {saveError && (
+            <p className="mood-page-error" role="alert">
+              {saveError}
+            </p>
+          )}
           {saved && (
             <p className="mood-page-success" role="status">
               Thank you for taking a moment to check in with yourself.
@@ -101,26 +112,26 @@ export function MoodCheckInPage({ mood, setMood, saved, onSubmit }) {
   );
 }
 
-export function PremiumCard({ onUpgrade }) {
+export function PremiumCard({ onUpgrade, isPremium }) {
   return (
     <section className="premium-card">
-      <span className="card-kicker">KINDRED PLUS</span>
-      <h3>More support<br />for your journey.</h3>
-      <p>Get personalized insights, guided exercises, and 1-on-1 support.</p>
+      <span className="card-kicker">{isPremium ? 'YOUR INSIGHTS' : 'KINDRED PLUS'}</span>
+      <h3>{isPremium ? <>Your progress,<br />in perspective.</> : <>More support<br />for your journey.</>}</h3>
+      <p>{isPremium ? 'Review your mood history and check-in streaks.' : 'Unlock your mood history, trends, and check-in streaks.'}</p>
       <button type="button" onClick={onUpgrade}>
-        Explore Kindred Plus <Icon name="arrow" size={15} />
+        {isPremium ? 'Open Your Insights' : 'Explore Kindred Plus'} <Icon name="arrow" size={15} />
       </button>
       <span className="premium-decoration" aria-hidden="true"><i /><i /><i /></span>
     </section>
   );
 }
 
-export function AccountCard({ userName, email, onSignOut, onClose }) {
+export function AccountCard({ userName, email, isPremium, onSignOut, onClose }) {
   return (
     <section className="account-card" role="dialog" aria-label="Account information" aria-live="polite">
       <div className="account-card-heading">
         <span className="card-kicker">YOUR ACCOUNT</span>
-        <span className="account-plan">FREE PLAN</span>
+        <span className="account-plan">{isPremium ? 'KINDRED PLUS' : 'FREE PLAN'}</span>
       </div>
       <button type="button" className="account-close" onClick={onClose}>Close</button>
       <div className="account-person">
@@ -136,7 +147,7 @@ export function AccountCard({ userName, email, onSignOut, onClose }) {
   );
 }
 
-export function AnalyticsCard({ onUpgrade }) {
+export function AnalyticsCard({ onUpgrade, isPremium }) {
   return (
     <button type="button" className="analytics-card" onClick={onUpgrade}>
       <span className="analytics-heading"><Icon name="chart" size={15} /> YOUR WELLBEING</span>
@@ -152,13 +163,18 @@ export function AnalyticsCard({ onUpgrade }) {
           <circle cx="218" cy="7" r="3" />
         </svg>
       </div>
-      <span className="analytics-lock-line"><Icon name="lock" size={13} /> Insights unlock a deeper view of your progress.</span>
-      <span className="analytics-foot">Explore your insights <Icon name="arrow" size={14} /></span>
+      <span className="analytics-lock-line">
+        {!isPremium && <Icon name="lock" size={13} />}
+        {isPremium ? 'Your check-in history at a glance.' : 'Insights unlock a deeper view of your progress.'}
+      </span>
+      <span className="analytics-foot">
+        {isPremium ? 'Open your insights' : 'Explore your insights'} <Icon name="arrow" size={14} />
+      </span>
     </button>
   );
 }
 
-export function UpgradeModal({ onClose, onExplore, theme }) {
+export function UpgradeModal({ onClose, onUpgrade, error, loading, theme }) {
   return (
     <div
       className="modal-backdrop"
@@ -173,82 +189,45 @@ export function UpgradeModal({ onClose, onExplore, theme }) {
         <div className="modal-illustration"><Icon name="leaf" size={30} /></div>
         <span className="eyebrow">MORE SUPPORT, WHEN YOU’RE READY</span>
         <h2 id="upgrade-title">You deserve support<br />that goes a little further.</h2>
-        <p className="modal-intro">This is part of Kindred Plus, available through a personal plan or your school or workplace.</p>
+        <p className="modal-intro">Subscribe to Kindred Plus to unlock your personal wellbeing insights. Secure checkout accepts Visa and other supported payment methods.</p>
         <div className="upgrade-options">
           <div>
-            <span className="option-icon"><Icon name="people" size={18} /></span>
-            <span><strong>One-on-one counseling</strong><small>Connect with a counselor who gets it.</small></span>
-            <Icon name="lock" size={15} className="option-lock" />
-          </div>
-          <div>
             <span className="option-icon"><Icon name="chart" size={18} /></span>
-            <span><strong>Advanced mood insights</strong><small>Notice patterns and celebrate progress.</small></span>
+            <span><strong>Mood trends</strong><small>See how your check-ins change over time.</small></span>
             <Icon name="lock" size={15} className="option-lock" />
           </div>
           <div>
-            <span className="option-icon"><Icon name="shield" size={18} /></span>
-            <span><strong>Priority crisis support</strong><small>Find a faster path to a real person.</small></span>
+            <span className="option-icon"><Icon name="heart" size={18} /></span>
+            <span><strong>Daily check-in history</strong><small>Review your recorded moods by date.</small></span>
+            <Icon name="lock" size={15} className="option-lock" />
+          </div>
+          <div>
+            <span className="option-icon"><Icon name="leaf" size={18} /></span>
+            <span><strong>Check-in streaks</strong><small>Celebrate the moments you make for yourself.</small></span>
             <Icon name="lock" size={15} className="option-lock" />
           </div>
         </div>
         <button
           type="button"
           className="primary-button modal-primary"
-          onClick={onExplore}
+          onClick={onUpgrade}
+          disabled={loading}
         >
-          Explore Kindred Plus <Icon name="arrow" size={17} />
+          {loading ? 'Opening secure checkout…' : 'Subscribe to Kindred Plus'}
+          {!loading && <Icon name="arrow" size={17} />}
         </button>
-        <button
-          type="button"
-          className="modal-link"
-          onClick={() => window.alert('Ask your school or workplace administrator for your Kindred access link.')}
-        >
-          Have a school or work account? <strong>Link your account</strong>
-        </button>
+        {error && <p className="mood-page-error" role="alert">{error}</p>}
         <p className="modal-footnote">No pressure. Your free support will always be here.</p>
       </section>
     </div>
   );
 }
 
-function formatConversationDate(timestamp) {
-  if (!timestamp?.toDate) return 'Just now';
-
-  const date = timestamp.toDate();
-  const today = new Date();
-
-  const isToday =
-    date.getDate() === today.getDate() &&
-    date.getMonth() === today.getMonth() &&
-    date.getFullYear() === today.getFullYear();
-
-  if (isToday) {
-    return date.toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  }
-
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-
-  const isYesterday =
-    date.getDate() === yesterday.getDate() &&
-    date.getMonth() === yesterday.getMonth() &&
-    date.getFullYear() === yesterday.getFullYear();
-
-  if (isYesterday) return 'Yesterday';
-
-  return date.toLocaleDateString([], {
-    month: 'short',
-    day: 'numeric',
-  });
-}
-
 export function Sidebar({
   activeView,
   setActiveView,
   onNewChat,
+  isPremium,
   conversations = [],
   activeConversationId,
   onSelectConversation,
@@ -257,21 +236,21 @@ export function Sidebar({
 }) {
   const [openMenuId, setOpenMenuId] = useState(null);
 
-  function toggleMenu(conversationId) {
-    setOpenMenuId((current) =>
-      current === conversationId ? null : conversationId
-    );
-  }
+  const toggleMenu = (conversationId) => {
+    setOpenMenuId((currentId) => (
+      currentId === conversationId ? null : conversationId
+    ));
+  };
 
-  function handleRename(conversation) {
+  const handleRename = (conversation) => {
     setOpenMenuId(null);
-    onRenameConversation(conversation);
-  }
+    onRenameConversation?.(conversation);
+  };
 
-  function handleDelete(conversation) {
+  const handleDelete = (conversation) => {
     setOpenMenuId(null);
-    onDeleteConversation(conversation);
-  }
+    onDeleteConversation?.(conversation);
+  };
 
   return (
     <aside className="sidebar">
@@ -318,10 +297,10 @@ export function Sidebar({
           type="button"
           className={`nav-item locked-nav ${activeView === 'insights' ? 'active' : ''}`}
           onClick={() => setActiveView('insights')}
+          aria-label={isPremium ? 'Your insights' : 'Your insights, Kindred Plus required'}
         >
-          <Icon name="chart" size={18} />
-          Your insights
-          <Icon name="lock" size={13} className="nav-lock" />
+          <Icon name="chart" size={18} /> Your insights
+          {!isPremium && <Icon name="lock" size={13} className="nav-lock" />}
         </button>
 
         <div className="history-heading">

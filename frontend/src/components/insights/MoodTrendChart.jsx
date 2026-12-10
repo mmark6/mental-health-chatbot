@@ -22,10 +22,18 @@ import {
  * @param {boolean} props.loading
  */
 function MoodTrendChart({ moodTrend = [], loading = false }) {
-  if (loading || moodTrend.length === 0) {
+  if (loading) {
     return (
       <div className="aspect-video w-full bg-kindred-surface border border-kindred-line rounded-lg flex items-center justify-center min-h-[260px]">
         <SkeletonLoader width="100%" height="260" />
+      </div>
+    );
+  }
+
+  if (moodTrend.length === 0) {
+    return (
+      <div className="aspect-video w-full bg-kindred-surface border border-kindred-line rounded-lg flex items-center justify-center min-h-[260px] px-6 text-center text-sm text-kindred-muted">
+        Your saved daily check-ins will appear here.
       </div>
     );
   }

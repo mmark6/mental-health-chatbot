@@ -27,7 +27,7 @@ function ActionableTakeaways({ recommendations = [], loading = false }) {
       <div className="bg-kindred-surface border border-kindred-line rounded-lg shadow-sm p-5 min-h-[260px] flex flex-col items-center justify-center text-center">
         <p className="text-kindred-muted text-sm">No recommendations yet.</p>
         <p className="text-kindred-text text-xs mt-1">
-          Complete a few mood check-ins to receive personalized takeaways.
+          Personalized takeaways are not available yet.
         </p>
       </div>
     );
