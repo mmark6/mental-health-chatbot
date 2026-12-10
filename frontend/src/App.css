@@ -3368,3 +3368,537 @@ select:focus-visible {
     font-size: 0.82rem;
   }
 }
+
+.limit-reached-card {
+  margin: 20px 0;
+  padding: 24px;
+  border: 1px solid #dce9e5;
+  border-radius: 18px;
+  background: #f5faf8;
+  text-align: center;
+}
+
+.limit-reached-icon {
+  font-size: 30px;
+  margin-bottom: 10px;
+}
+
+.limit-reached-card h3 {
+  color: #244e48;
+  font-size: 21px;
+  margin: 8px 0;
+}
+
+.limit-reached-card p {
+  color: #647873;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 18px;
+}
+
+.limit-plus-features {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 16px;
+  text-align: left;
+  margin-bottom: 18px;
+  color: #315b53;
+}
+
+.limit-plus-features ul {
+  padding-left: 20px;
+  margin-bottom: 0;
+  color: #647873;
+  line-height: 2;
+  font-size: 14px;
+}
+
+.limit-upgrade-button {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  border-radius: 10px;
+  background: #246f68;
+  color: white;
+  text-decoration: none;
+  font-weight: 600;
+  box-sizing: border-box;
+  transition: background 0.2s ease;
+}
+
+.limit-upgrade-button:hover {
+  background: #195850;
+}
+
+.limit-reached-card small {
+  display: block;
+  color: #879791;
+  margin-top: 14px;
+  font-size: 12px;
+}
+
+/* =====================================
+   KINDRED SUBSCRIPTION PAGE
+===================================== */
+
+.subscription-content {
+  --sub-surface: var(--kp-surface, #ffffff);
+  --sub-text: var(--kp-text, #244e48);
+  --sub-muted: var(--kp-muted, #71817c);
+  --sub-border: var(--kp-border, #e1ebe7);
+  --sub-accent: var(--kp-accent, #278675);
+  --sub-accent-soft: var(--kp-accent-soft, #e5f3ee);
+  --sub-warning-bg: #fff8e9;
+  --sub-warning-text: #80652e;
+  --sub-success-bg: #e3f5eb;
+  --sub-success-text: #26836b;
+  --sub-annual-bg: #f7fbf9;
+  --sub-free-bg: #f4faf7;
+
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-bottom: 50px;
+}
+
+.kindred-plus-page[data-theme='dark'] .subscription-content {
+  --sub-warning-bg: #3b3220;
+  --sub-warning-text: #eed28a;
+  --sub-success-bg: #203a2e;
+  --sub-success-text: #8bd1ac;
+  --sub-annual-bg: #1b2b24;
+  --sub-free-bg: #192b22;
+}
+
+.subscription-hero {
+  margin-bottom: 45px;
+}
+
+.subscription-plans-section {
+  margin: 45px 0;
+}
+
+.subscription-heading,
+.checkout-heading {
+  max-width: 650px;
+  margin: 0 auto 30px;
+  text-align: center;
+}
+
+.subscription-heading h2,
+.checkout-heading h2 {
+  margin: 12px 0;
+  color: var(--sub-text);
+  font-size: 30px;
+}
+
+.subscription-heading p,
+.checkout-heading p {
+  color: var(--sub-muted);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.subscription-plans-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 18px;
+}
+
+.subscription-plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 25px 20px;
+  border: 1px solid var(--sub-border);
+  border-radius: 18px;
+  background: var(--sub-surface);
+  box-shadow: 0 5px 20px rgba(35, 83, 72, 0.045);
+  transition: transform 0.2s ease, border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.subscription-plan-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 28px rgba(35, 83, 72, 0.09);
+}
+
+.subscription-plan-card.selected-plan {
+  border: 2px solid var(--sub-accent);
+  box-shadow: 0 8px 25px rgba(39, 121, 109, 0.12);
+}
+
+.annual-plan-card {
+  background: var(--sub-annual-bg);
+}
+
+.subscription-plan-card h3 {
+  margin: 12px 0;
+  color: var(--sub-text);
+  font-size: 19px;
+}
+
+.plan-price {
+  margin-top: 8px;
+  color: var(--sub-accent);
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -0.8px;
+}
+
+.plan-period {
+  margin-top: 4px;
+  color: var(--sub-muted);
+  font-size: 13px;
+}
+
+.plan-description {
+  min-height: 62px;
+  margin: 18px 0;
+  color: var(--sub-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.plan-features {
+  flex: 1;
+  margin: 0 0 25px;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-bottom: 13px;
+  color: var(--sub-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.plan-features li svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--sub-accent);
+}
+
+.plan-popular-label,
+.plan-student-label {
+  display: inline-block;
+  width: fit-content;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: var(--sub-accent-soft);
+  color: var(--sub-accent);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.7px;
+}
+
+.plan-student-label {
+  background: #f2edf9;
+  color: #76559b;
+}
+
+.kindred-plus-page[data-theme='dark'] .plan-student-label {
+  background: #30243d;
+  color: #cbb0ed;
+}
+
+.plan-select-button {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--sub-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--sub-accent);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.plan-select-button:hover {
+  background: var(--sub-accent-soft);
+}
+
+.plan-selected-button {
+  border-color: var(--sub-accent);
+  background: var(--sub-accent);
+  color: #fff;
+}
+
+.plan-selected-button:hover {
+  background: var(--kp-primary, #205b52);
+  color: #fff;
+}
+
+/* Checkout sections */
+.subscription-checkout-section {
+  max-width: 760px;
+  margin: 55px auto;
+  padding: 32px;
+  border: 1px solid var(--sub-border);
+  border-radius: 20px;
+  background: var(--sub-surface);
+  box-shadow: 0 8px 30px rgba(35, 83, 72, 0.05);
+}
+
+.payment-methods {
+  display: grid;
+  gap: 13px;
+  margin-top: 28px;
+}
+
+.payment-option {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 17px;
+  border: 1px solid var(--sub-border);
+  border-radius: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.payment-option:hover,
+.payment-option.active-payment {
+  border-color: var(--sub-accent);
+  background: var(--sub-accent-soft);
+}
+
+.payment-option input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--sub-accent);
+}
+
+.payment-method-icon {
+  font-size: 25px;
+}
+
+.payment-option strong,
+.payment-option small {
+  display: block;
+}
+
+.payment-option strong {
+  color: var(--sub-text);
+  font-size: 14px;
+}
+
+.payment-option small {
+  margin-top: 5px;
+  color: var(--sub-muted);
+  font-size: 12px;
+}
+
+.checkout-summary {
+  margin-top: 28px;
+  padding: 22px;
+  border-radius: 14px;
+  background: var(--sub-accent-soft);
+}
+
+.checkout-summary h3 {
+  margin-top: 0;
+  color: var(--sub-text);
+}
+
+.checkout-summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  margin: 13px 0;
+  color: var(--sub-muted);
+  font-size: 14px;
+}
+
+.checkout-summary strong {
+  color: var(--sub-text);
+  text-align: right;
+}
+
+.checkout-summary > small {
+  color: var(--sub-muted);
+}
+
+.subscription-primary-button {
+  display: block;
+  width: 100%;
+  margin-top: 20px;
+  padding: 14px 18px;
+  border: none;
+  border-radius: 11px;
+  background: var(--sub-accent);
+  color: white;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.subscription-primary-button:hover:not(:disabled) {
+  filter: brightness(0.9);
+}
+
+.subscription-primary-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.demo-payment-notice,
+.student-verification-notice {
+  margin-top: 18px;
+  padding: 13px;
+  border-radius: 10px;
+  background: var(--sub-warning-bg);
+  color: var(--sub-warning-text);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.checkout-back-button {
+  display: block;
+  margin: 15px auto 0;
+  padding: 9px 15px;
+  border: none;
+  background: transparent;
+  color: var(--sub-muted);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+/* Student verification */
+.student-verification-form {
+  display: grid;
+  gap: 12px;
+}
+
+.student-verification-form label {
+  margin-top: 8px;
+  color: var(--sub-text);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.student-verification-form input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid var(--sub-border);
+  border-radius: 10px;
+  outline: none;
+  background: var(--sub-surface);
+  color: var(--sub-text);
+  font-size: 14px;
+}
+
+.student-verification-form input:focus {
+  border-color: var(--sub-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sub-accent) 15%, transparent);
+}
+
+/* Free plan */
+.free-plan-notice {
+  max-width: 650px;
+  margin: 45px auto;
+  padding: 28px;
+  border: 1px solid var(--sub-border);
+  border-radius: 16px;
+  background: var(--sub-free-bg);
+  text-align: center;
+}
+
+.free-plan-notice h3 {
+  color: var(--sub-text);
+}
+
+.free-plan-notice p {
+  color: var(--sub-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* Payment success */
+.payment-success {
+  padding: 25px 10px;
+  text-align: center;
+}
+
+.payment-success-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  background: var(--sub-success-bg);
+  color: var(--sub-success-text);
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.payment-success h2 {
+  color: var(--sub-text);
+}
+
+.payment-success p {
+  color: var(--sub-muted);
+  line-height: 1.6;
+}
+
+.payment-success small {
+  display: block;
+  margin-top: 15px;
+  color: var(--sub-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* Footer */
+.subscription-content .plus-footer small {
+  display: block;
+  max-width: 650px;
+  margin: 12px auto;
+  color: var(--sub-muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* Responsive design */
+@media (max-width: 1050px) {
+  .subscription-plans-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .subscription-content {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .subscription-plans-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .subscription-heading h2,
+  .checkout-heading h2 {
+    font-size: 25px;
+  }
+
+  .subscription-checkout-section {
+    margin: 35px auto;
+    padding: 21px 16px;
+  }
+
+  .subscription-plan-card {
+    padding: 23px;
+  }
+
+  .plan-description {
+    min-height: auto;
+  }
+}

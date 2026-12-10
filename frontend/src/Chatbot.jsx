@@ -58,6 +58,7 @@ export default function Chatbot({
   const [chatError, setChatError] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [messagesLoaded, setMessagesLoaded] = useState(false);
+  const [limitReached, setLimitReached] = useState(false);
 
   const userId = auth.currentUser?.uid;
 
@@ -175,11 +176,24 @@ export default function Chatbot({
           content,
         }));
 
-      // Send the message to the existing FastAPI backend.
+      
+      
+        
+      // Get the Firebase authentication token.
+      const currentUser = auth.currentUser;
+
+      if (!currentUser) {
+        throw new Error('Please sign in again.');
+      }
+
+      const firebaseToken = await currentUser.getIdToken();
+
+      // Send the message with Firebase authentication.
       const response = await fetch(CHAT_API_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${firebaseToken}`,
         },
         body: JSON.stringify({
           session_id: sessionId,
@@ -187,6 +201,16 @@ export default function Chatbot({
           history,
         }),
       });
+
+
+      if (response.status === 429) {
+        const errorData = await response.json();
+
+        if (errorData.detail?.code === 'DAILY_LIMIT_REACHED') {
+          setLimitReached(true);
+          return;
+        }
+      }
 
       if (!response.ok) {
         throw new Error(`Chat service returned ${response.status}.`);
@@ -301,6 +325,23 @@ export default function Chatbot({
           </p>
         )}
       </div>
+
+
+  {limitReached && (
+  <div className="limit-reached-card">
+    <div className="limit-reached-icon">🌿</div>
+    <h3>You've reached today's free limit</h3>
+    <p>
+      You've used all 10 of your free AI responses today.
+      Your free allowance refreshes tomorrow.
+    </p>
+
+    <a href="/kindred-plus" className="limit-upgrade-button">
+      View Subscription Plans
+    </a>
+  </div>
+)}
+
 
       <div
         className="quick-prompts"
