@@ -229,9 +229,9 @@ async def stripe_billing_webhook(request: Request) -> dict:
 @app.post("/api/chat", response_model=ChatResponseDTO)
 async def chat_endpoint(
     request: ChatRequestDTO,
-    user_id: str = Depends(get_current_user),
+    user: dict = Depends(_verified_user),
 ) -> ChatResponseDTO:
-
+    user_id = user.get("uid")
     # Check the user's subscription and daily message allowance.
     try:
         usage = await run_in_threadpool(
